@@ -49,7 +49,9 @@ class Pet : Form
     long pIdle, pKer, pUsr;
     float cpu, mem, gpu, disk, x, phase, step;
     int frame, tick, baseTop, jump;
-    bool hover;
+    bool hover, blinking;
+    int blinkIn = 30;
+    static readonly Random rnd = new Random();
     Point drag;
 
     Pet()
@@ -142,6 +144,12 @@ class Pet : Form
     void Step()
     {
         if (++tick % 10 == 0) Sample(); // 1秒ごとに計測
+        if (--blinkIn <= 0) // 0.2 秒目を閉じ、2〜6 秒あけて次の瞬き
+        {
+            blinking = !blinking;
+            blinkIn = blinking ? 2 : rnd.Next(20, 60);
+            Invalidate();
+        }
         if (hover) { jump = 0; MoveTo((int)x, baseTop); return; } // 数値を読めるように止まる
         if (cpu >= 0.05f) // 5%未満は寝ていて足踏みしない
         {
@@ -185,7 +193,7 @@ class Pet : Form
             {
                 char ch = row[c];
                 if (ch == '.') continue;
-                Brush b = ch == 'e' && !(sleep && r == eyeTop) ? Brushes.Black : body; // 寝ていると目が細くなる
+                Brush b = ch == 'e' && !((sleep || blinking) && r == eyeTop) ? Brushes.Black : body; // 寝ているときと瞬き中は目が細くなる
                 int l = (int)(ox + c * pw), rr = (int)(ox + (c + 1) * pw);
                 g.FillRectangle(b, l, top + r * P, rr - l, P);
             }
